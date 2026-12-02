@@ -12,6 +12,12 @@
 %let venv_root = %sysget(HOME)/venvs;
 %let env_name  = projectx;
 %let req       = &venv_root/&env_name-requirements.txt;
+%macro save_pypath;
+  %global orig_pypath;
+  %if %sysfunc(sysexist(PROC_PYPATH)) %then %let orig_pypath=%sysget(PROC_PYPATH);
+  %else %let orig_pypath=;
+%mend save_pypath;
+%save_pypath
 
 /* 1. Create the venv once with the default (administrator) interpreter */
 proc python;
@@ -44,3 +50,21 @@ run;
 
 /* 3. Switch back to the default interpreter: reset PROC_PYPATH to the value
       your administrator configured, then PROC PYTHON RESTART. */
+%let default_pypath=/opt/sas/viya/home/sas-pyconfig/default_py/bin/python3;
+
+%macro reset_pypath;
+  %if %superq(orig_pypath) ne %then %do;
+    options set=PROC_PYPATH="&orig_pypath";
+  %end;
+  %else %do;
+    options set=PROC_PYPATH="&default_pypath";
+  %end;
+%mend reset_pypath;
+%reset_pypath
+
+proc python restart;
+submit;
+import sys
+print("Back on the default interpreter:", sys.executable)
+endsubmit;
+run;
