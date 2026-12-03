@@ -45,3 +45,27 @@ proc sgpanel data=sashelp.heart;
   title "PROC SGPANEL - Systolic BP vs cholesterol";
 run;
 title;
+
+/*Save a plot as a file in SAS work path and render it with the RenderImage() method*/
+proc r;
+submit;
+
+library(ggplot2)
+data <- data.frame(
+  x = seq(0, 10, 0.1),
+  y = sin(seq(0, 10, 0.1))
+)
+
+p <- ggplot(data, aes(x = x, y = y)) +
+  geom_line(color = "purple", size = 1.5) +
+  geom_point(color = "orange", size = 2) +
+  theme_classic() +
+  labs(title = "Sine Wave Visualization",
+       x = "X", y = "sin(X)")
+
+plot_path <- file.path(sas$workpath, "sine_wave.png")
+ggsave(plot_path, p, width = 8, height = 5, dpi = 150)
+
+renderImage(plot_path)
+endsubmit;
+run;
